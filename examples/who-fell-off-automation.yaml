@@ -1,0 +1,71 @@
+# Who Fell Off? - announce when a device drops off the network
+#
+# Needs the "Who Fell Off" template sensor (see who-fell-off-sensor.jinja).
+# Paste into: Settings > Automations > Create automation > ⋮ > Edit in YAML
+#
+# CHANGE THESE to match your setup:
+#   notify.mobile_app_YOUR_PHONE   -> your phone's notify action
+#   tts.YOUR_TTS                   -> your text-to-speech entity (tts.piper, tts.google_translate_en_com, ...)
+#   media_player.YOUR_SPEAKER      -> the speaker that should talk
+# Remove the speaker block if you only want phone notifications.
+
+alias: "Who Fell Off - announce"
+description: >-
+  When the Who Fell Off sensor goes up, say which device dropped off and where.
+  Phone notification always; spoken announcement only 8am-10pm.
+mode: queued
+triggers:
+  - trigger: state
+    entity_id: sensor.who_fell_off
+    not_from:
+      - unavailable
+      - unknown
+    not_to:
+      - unavailable
+      - unknown
+conditions:
+  - "{{ trigger.to_state.state | int(0) > trigger.from_state.state | int(0) }}"
+actions:
+  - variables:
+      down: >-
+        {%- set ignore = label_devices('watchdog_ignore') -%}
+        {%- set ns = namespace(ids=[], out=[]) -%}
+        {%- for s in states if s.state == 'unavailable' -%}
+          {%- set d = device_id(s.entity_id) -%}
+          {%- if d and d not in ns.ids and d not in ignore -%}
+            {%- set ns.ids = ns.ids + [d] -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {%- for d in ns.ids -%}
+          {%- set ents = states | selectattr('entity_id', 'in', device_entities(d)) | list -%}
+          {%- set un = ents | selectattr('state', 'eq', 'unavailable') | list -%}
+          {%- set since = un | map(attribute='last_changed') | max if un else now() -%}
+          {%- set age = (now() - since).total_seconds() -%}
+          {%- if ents and (un | count) / (ents | count) >= 0.75 and age >= 600 and age < 1200 -%}
+            {%- set ns.out = ns.out + [(device_attr(d, 'name_by_user') or device_attr(d, 'name')) ~ (' in the ' ~ area_name(d) if area_name(d) else '')] -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{ ns.out }}
+      message: >-
+        {%- if down | count == 0 -%}
+          {{ trigger.to_state.state }} devices are offline right now.
+        {%- elif down | count == 1 -%}
+          Heads up. The {{ down[0] }} dropped off the network about ten minutes ago.
+        {%- else -%}
+          Heads up. {{ down[:-1] | join(', ') }} and {{ down[-1] }} dropped off the network.
+        {%- endif -%}
+  - action: notify.mobile_app_YOUR_PHONE
+    data:
+      title: "Who Fell Off?"
+      message: "{{ message }}"
+  - if:
+      - condition: time
+        after: "08:00:00"
+        before: "22:00:00"
+    then:
+      - action: tts.speak
+        target:
+          entity_id: tts.YOUR_TTS
+        data:
+          media_player_entity_id: media_player.YOUR_SPEAKER
+          message: "{{ message }}"

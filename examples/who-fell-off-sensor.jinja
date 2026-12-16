@@ -1,0 +1,28 @@
+{#-
+  Who Fell Off? sensor template
+  Paste this into: Settings > Devices & services > Helpers > Create helper >
+  Template > Template a sensor  (State template field)
+  Name it "Who Fell Off", unit "devices", state class "Measurement".
+
+  It counts devices that have been offline for 10+ minutes.
+  A device counts as offline when 75% or more of its entities are unavailable.
+  Devices with the "Watchdog Ignore" label (label id: watchdog_ignore) are skipped.
+  Change 600 (seconds) to alert sooner or later.
+-#}
+{%- set ignore = label_devices('watchdog_ignore') -%}
+{%- set ns = namespace(ids=[], n=0) -%}
+{%- for s in states if s.state == 'unavailable' -%}
+  {%- set d = device_id(s.entity_id) -%}
+  {%- if d and d not in ns.ids and d not in ignore -%}
+    {%- set ns.ids = ns.ids + [d] -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- for d in ns.ids -%}
+  {%- set ents = states | selectattr('entity_id', 'in', device_entities(d)) | list -%}
+  {%- set un = ents | selectattr('state', 'eq', 'unavailable') | list -%}
+  {%- if ents and (un | count) / (ents | count) >= 0.75
+        and (now() - (un | map(attribute='last_changed') | max)).total_seconds() >= 600 -%}
+    {%- set ns.n = ns.n + 1 -%}
+  {%- endif -%}
+{%- endfor -%}
+{{ ns.n }}
