@@ -77,7 +77,7 @@ You don't need to understand this to use it, but here's what's going on under th
 
 - **Home Assistant 2024.8 or newer** (it uses labels)
 - **Recorder** turned on (it is by default) for the leaderboard
-- **HACS** if you want the easy install (optional; manual install works too)
+- **Home Assistant 2026.11+** for the one-click Marketplace install (older versions: HACS or manual install)
 
 ---
 
@@ -85,20 +85,24 @@ You don't need to understand this to use it, but here's what's going on under th
 
 Pick **one** of these two ways.
 
-### Option A: HACS (easiest)
+### Option A: Marketplace (easiest)
 
-1. Open **HACS** in Home Assistant.
-2. Click the **⋮** menu (top right) → **Custom repositories**.
-3. In **Repository**, paste:
+Since Home Assistant 2026.11, HACS is built into Home Assistant as the **Marketplace** (Settings → Marketplace). There is nothing extra to install.
+
+1. Go to **Settings → Marketplace**.
+2. Open **Custom repositories** (or click **Add from link**).
+3. Paste this repository address:
    ```
    https://github.com/cowboysdude/who-fell-off-card
    ```
-4. In **Type**, choose **Dashboard**, then click **Add**.
-5. Search HACS for **Who Fell Off?**, open it, and click **Download**.
+4. Choose type **Dashboard** (card), then **Add**.
+5. Find **Who Fell Off?** in the Marketplace, open it, and click **Download** / **Install**.
 6. **Refresh your browser** with **Ctrl+Shift+R** (Mac: **Cmd+Shift+R**).
    On the Home Assistant phone app: **Settings → Companion app → Debugging → Reset frontend cache**.
 
-HACS adds the dashboard resource for you.
+The Marketplace adds the dashboard resource for you.
+
+> Still on a Home Assistant version older than 2026.11? Use HACS the same way: HACS → ⋮ → **Custom repositories** → paste the address above → type **Dashboard**.
 
 ### Option B: Manual install
 
@@ -314,7 +318,7 @@ Yes. It fits any column width and follows your theme.
 ## Uninstall
 
 1. Remove the card from your dashboards.
-2. **HACS:** open Who Fell Off? → ⋮ → **Remove**.
+2. **Marketplace:** Settings → Marketplace → **Installed** → Who Fell Off? → **Remove**.
    **Manual:** delete the resource (Settings → Dashboards → ⋮ → Resources) and delete `config/www/who-fell-off-card.js`.
 3. If you set up alerts: delete the **Who Fell Off** helper and the automation.
 4. Optional: delete the **Watchdog Ignore** label.
@@ -329,7 +333,7 @@ Yes. It fits any column width and follows your theme.
 | `examples/who-fell-off-sensor.jinja` | Template for the optional alert sensor (Step 4a) |
 | `examples/who-fell-off-automation.yaml` | The optional alert automation (Step 4b) |
 | `images/` | Screenshots for this page |
-| `hacs.json` | Lets HACS install it |
+| `hacs.json` | Lets the Marketplace (formerly HACS) install it |
 
 ---
 
